@@ -1,0 +1,105 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contoso-angular-canary
+  namespace: CONTOSO_APP_NAMESPACE
+  labels:
+    app: contoso-angular
+    track: canary
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: contoso-angular
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: contoso-angular
+        track: canary
+        azure.workload.identity/use: "true" 
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: CONTOSO_ANGULAR_SERVICEACCOUNT_NAME
+      containers:
+      - name: contoso-angular
+        image: ACR_NAME.azurecr.io/contosoangular:CANARY_IMG_TAG
+        ports:
+        - name: angular-http
+          containerPort: 8080
+        env:
+        - name: APPLICATION_CONFIGURATION_ENDPOINT
+          value: "APP_CONFIG_ENDPOINT"
+        - name: CHATHUB_URL
+          value: "http://contoso-chat-hub.LOAD_BALANCER_IP.nip.io" # NOSONAR - DEV Only
+        - name: WORKFLOW_URL
+          value: "http://contoso-spa-api.LOAD_BALANCER_IP.nip.io" # NOSONAR - DEV Only
+        - name: CRUD_URL
+          value: "http://contoso-api.LOAD_BALANCER_IP.nip.io" # NOSONAR - DEV Only
+        - name: GRID_URL
+          value: "http://contoso-kendo-grid-api.LOAD_BALANCER_IP.nip.io" # NOSONAR - DEV Only
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+            ephemeral-storage: "256Mi"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: angular-http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: angular-http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contoso-angular-canary
+  namespace: CONTOSO_APP_NAMESPACE
+spec:
+  type: ClusterIP
+  selector:
+    app: contoso-angular
+    track: canary
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: contoso-frontend-ingress-canary
+  namespace: CONTOSO_APP_NAMESPACE
+  annotations:
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/canary: "true"
+    nginx.ingress.kubernetes.io/canary-weight: "CANARY_WEIGHT"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: contoso.LOAD_BALANCER_IP.nip.io
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: contoso-angular-canary
+            port:
+              number: 80
