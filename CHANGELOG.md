@@ -1,3 +1,4 @@
+* 2026-12-02 - AB#282: Canary deployment for Contoso.Angular.
 * 2026-10-22 - AB#253: Remove check-for-ab-number workflow.
 * 2026-10-14 - AB#234: Fix SonarCloud issue.
 * 2026-10-14 - AB#234: Include chat hub URL in AKS environment config.
