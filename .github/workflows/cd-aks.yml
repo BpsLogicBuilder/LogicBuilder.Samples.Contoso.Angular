@@ -134,7 +134,7 @@ jobs:
           -e "s|CONTOSO_APP_NAMESPACE|${{ env.CONTOSO_APP_NAMESPACE }}|g" \
           infrastructure/aks/deployment.yaml | kubectl apply -f - -n ${{ env.CONTOSO_APP_NAMESPACE }}
           
-          kubectl annotate ingress contoso-spa-api-ingress-canary \
+          kubectl annotate ingress contoso-frontend-ingress-canary \
             nginx.ingress.kubernetes.io/canary-weight="0" \
             --overwrite -n ${CONTOSO_APP_NAMESPACE}
         fi
